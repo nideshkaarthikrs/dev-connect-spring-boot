@@ -42,6 +42,12 @@ public class DeveloperServiceImpl implements DeveloperService {
     }
 
     public Developer createDeveloper(Developer newDeveloper) {
+
+        // Preventing the creation of an already existing developer
+        if (getDeveloperByEmail(newDeveloper.getEmail()) != null ||  getDeveloperByPhoneNumber(newDeveloper.getPhoneNumber()) != null) {
+            return null;
+        }
+
         newDeveloper.setId(counter.getAndIncrement());
         if (newDeveloper.getId() > 3) {
             newDeveloper.addSkill("React");
@@ -53,6 +59,24 @@ public class DeveloperServiceImpl implements DeveloperService {
         developerStore.put(newDeveloper.getId(), newDeveloper);
 
         return newDeveloper;
+    }
+
+    public Developer getDeveloperByEmail(String email) {
+        for (Developer developer : developerStore.values()) {
+            if (developer.getEmail().equals(email)) {
+                return developer;
+            }
+        }
+        return null;
+    }
+
+    public Developer getDeveloperByPhoneNumber(String phoneNumber) {
+        for (Developer developer : developerStore.values()) {
+            if (developer.getPhoneNumber().equals(phoneNumber)) {
+                return developer;
+            }
+        }
+        return null;
     }
 
 }
