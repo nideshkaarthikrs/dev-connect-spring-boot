@@ -54,10 +54,53 @@ public class ProjectServiceImpl implements ProjectService {
     }
 
     public Project replaceProject(Long id, Project project) {
-        return null;
+        if (!projectStore.containsKey(id)) {
+            return null;
+        }
+
+        project.setProjectId(id);
+        projectStore.put(id, project);
+        return project;
     }
 
     public Project updateProject(Long id, Map<String, Object> updatedValues) {
-        return null;
+        Project project = projectStore.get(id);
+        if (project == null) {
+            return null;
+        }
+
+        for (Map.Entry<String, Object> entry : updatedValues.entrySet()) {
+            Object value = entry.getValue();
+            switch (entry.getKey()) {
+                case "projectTitle" -> project.setProjectTitle((String) value);
+                case "description" -> project.setDescription((String) value);
+                case "skills" -> {
+                    if (value == null) {
+                        project.setSkills(null);
+                    } else {
+                        List<String> skills = new ArrayList<>();
+                        for (Object skill : (List<?>) value) {
+                            skills.add((String) skill);
+                        }
+                        project.setSkills(skills);
+                    }
+                }
+                case "ownerId" -> project.setOwnerId(value == null ? null : ((Number) value).longValue());
+                case "githubUrl" -> project.setGithubUrl((String) value);
+                case "members" -> {
+                    if (value == null) {
+                        project.setMembers(null);
+                    } else {
+                        List<Long> members = new ArrayList<>();
+                        for (Object member : (List<?>) value) {
+                            members.add(((Number) member).longValue());
+                        }
+                        project.setMembers(members);
+                    }
+                }
+            }
+        }
+
+        return project;
     }
 }

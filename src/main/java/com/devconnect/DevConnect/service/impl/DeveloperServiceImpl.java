@@ -48,15 +48,15 @@ public class DeveloperServiceImpl implements DeveloperService {
             return null;
         }
 
-        newDeveloper.setId(counter.getAndIncrement());
-        if (newDeveloper.getId() > 3) {
+        newDeveloper.setDeveloperId(counter.getAndIncrement());
+        if (newDeveloper.getDeveloperId() > 3) {
             newDeveloper.addSkill("React");
             newDeveloper.addSkill("Java");
         }
         newDeveloper.addSkill("JS");
         newDeveloper.addSkill("Python");
         newDeveloper.addSkill("LangGraph");
-        developerStore.put(newDeveloper.getId(), newDeveloper);
+        developerStore.put(newDeveloper.getDeveloperId(), newDeveloper);
 
         return newDeveloper;
     }

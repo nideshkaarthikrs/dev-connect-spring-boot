@@ -46,7 +46,7 @@ public class DeveloperController {
     public ResponseEntity<Developer> createDeveloper(@RequestBody Developer developer) {
         Developer newDeveloper = developerService.createDeveloper(developer);
         if (newDeveloper == null) {
-            return ResponseEntity.status(HttpStatus.CONFLICT).body(new Developer());
+            return ResponseEntity.status(HttpStatus.CONFLICT).build();
         }
         return ResponseEntity.status(HttpStatus.CREATED).body(newDeveloper);
     }
