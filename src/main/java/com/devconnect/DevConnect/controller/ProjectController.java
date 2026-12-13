@@ -35,7 +35,7 @@ public class ProjectController {
     }
 
     @GetMapping("/search")
-    public ResponseEntity<List<Project>> getProjectsBySkill(@RequestParam(required = false) String skill) {
+    public ResponseEntity<List<Project>> getProjectsBySkill(@RequestParam String skill) {
         List<Project> projects = projectService.getProjectsBySkill(skill);
         if (projects == null || projects.isEmpty()) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).build();

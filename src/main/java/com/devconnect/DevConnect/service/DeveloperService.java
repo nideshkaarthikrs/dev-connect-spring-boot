@@ -1,20 +1,35 @@
 package com.devconnect.DevConnect.service;
 
-import com.devconnect.DevConnect.model.Developer;
+import com.devconnect.DevConnect.dto.developer.CreateDeveloperRequestDTO;
+import com.devconnect.DevConnect.dto.developer.DeveloperResponseDTO;
+import com.devconnect.DevConnect.dto.developer.PatchDeveloperRequestDTO;
+import com.devconnect.DevConnect.dto.developer.UpdateDeveloperRequestDTO;
 
 import java.util.List;
 
 public interface DeveloperService {
 
-    public List<Developer> getAllDevelopers();
+    List<DeveloperResponseDTO> getAllDevelopers();
 
-    public Developer getDeveloperById(Long developerId);
+    /** @throws com.devconnect.DevConnect.exception.DeveloperNotFoundException if the ID does not exist */
+    DeveloperResponseDTO getDeveloperById(Long developerId);
 
-    public List<Developer> getDeveloperBySkill(String skill);
+    List<DeveloperResponseDTO> getDevelopersBySkill(String skill);
 
-    public Developer createDeveloper(Developer newDeveloper);
+    /** @return the created developer, or null if the email or phone number is already registered */
+    DeveloperResponseDTO createDeveloper(CreateDeveloperRequestDTO request);
 
-    public Developer getDeveloperByEmail(String email);
+    /**
+     * Full update (PUT).
+     * @throws com.devconnect.DevConnect.exception.DeveloperNotFoundException unknown ID
+     * @throws com.devconnect.DevConnect.exception.DuplicateDeveloperException email/phone used by someone else
+     */
+    DeveloperResponseDTO updateDeveloper(Long developerId, UpdateDeveloperRequestDTO request);
 
-    public Developer getDeveloperByPhoneNumber(String phoneNumber);
+    /**
+     * Partial update (PATCH): only non-null fields are applied.
+     * @throws com.devconnect.DevConnect.exception.DeveloperNotFoundException unknown ID
+     * @throws com.devconnect.DevConnect.exception.DuplicateDeveloperException email/phone used by someone else
+     */
+    DeveloperResponseDTO patchDeveloper(Long developerId, PatchDeveloperRequestDTO request);
 }

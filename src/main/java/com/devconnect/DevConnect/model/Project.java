@@ -1,34 +1,83 @@
 package com.devconnect.DevConnect.model;
 
-import org.springframework.web.bind.annotation.PostMapping;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import jakarta.persistence.*;
 
 import java.time.LocalDateTime;
 import java.util.*;
 
+@Entity
+@Table(name = "projects")
 public class Project {
 
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "project_id", insertable = false)
     private Long projectId;
+
+    @Column(name = "project_title", nullable = false)
     private String projectTitle;
+
+    @Column(name = "description", nullable = false)
     private String description;
-    private List<String> skills;
+
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(
+            name = "project_tech_stack",                      // join table name
+            joinColumns = @JoinColumn(name = "project_id"),   // FK pointing to this entity
+            inverseJoinColumns = @JoinColumn(name = "skill_id") // FK pointing to the other entity
+    )
+    private List<Skill> techStack = new ArrayList<>();
+
+    @Column(name = "owner_id")
     private Long ownerId;
-    private  String githubUrl;
-    private List<Long> members;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "owner_id",    // foreign key column in the projects table
+            nullable = false,
+            insertable = false, updatable = false) // ownerId above writes this column
+    private Developer owner;
+
+    @Column(name = "github_url")
+    private String githubUrl;
+
+    // Memberships (developer + role) of this project; the FK lives on ProjectMember.project
+    @OneToMany(mappedBy = "project", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+    @JsonIgnore
+    private List<ProjectMember> members = new ArrayList<>();
+
+    @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
-    public Project(Long projectId, String projectTitle, String description, List<String> skills, Long ownerId, String githubUrl, List<Long> members) {
+    @Column(name = "updated_at", nullable = false)
+    private LocalDateTime updatedAt;
+
+    public Project(Long projectId, String projectTitle, String description, List<Skill> techStack, Long ownerId, String githubUrl, List<ProjectMember> members) {
         this.projectId = projectId;
         this.projectTitle = projectTitle;
         this.description = description;
-        this.skills = skills;
+        this.techStack = techStack != null ? techStack : new ArrayList<>();
         this.ownerId = ownerId;
         this.githubUrl = githubUrl;
-        this.members = members;
+        this.members = members != null ? members : new ArrayList<>();
         this.createdAt = LocalDateTime.now();
+        this.updatedAt = this.createdAt;
     }
 
     public Project() {
         this.createdAt = LocalDateTime.now();
+        this.updatedAt = this.createdAt;
+    }
+
+    @PrePersist
+    protected void onCreate() {
+        this.createdAt = LocalDateTime.now();
+        this.updatedAt = this.createdAt;
+    }
+
+    @PreUpdate
+    protected void onUpdate() {
+        this.updatedAt = LocalDateTime.now();
     }
 
     public Long getProjectId() {
@@ -55,12 +104,12 @@ public class Project {
         this.description = description;
     }
 
-    public List<String> getSkills() {
-        return skills;
+    public List<Skill> getTechStack() {
+        return techStack;
     }
 
-    public void setSkills(List<String> skills) {
-        this.skills = skills;
+    public void setTechStack(List<Skill> techStack) {
+        this.techStack = techStack != null ? techStack : new ArrayList<>();
     }
 
     public Long getOwnerId() {
@@ -79,11 +128,34 @@ public class Project {
         this.githubUrl = githubUrl;
     }
 
-    public List<Long> getMembers() {
+    public List<ProjectMember> getMembers() {
         return members;
     }
 
-    public void setMembers(List<Long> members) {
-        this.members = members;
+    public void setMembers(List<ProjectMember> members) {
+        this.members = members != null ? members : new ArrayList<>();
+    }
+
+    public void addMember(ProjectMember member) {
+        if (member == null) {
+            return;
+        }
+        if (this.members == null) {
+            this.members = new ArrayList<>();
+        }
+        member.setProject(this);
+        this.members.add(member);
+    }
+
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(LocalDateTime createdAt) {
+        this.createdAt = createdAt;
+    }
+
+    public LocalDateTime getUpdatedAt() {
+        return updatedAt;
     }
 }
