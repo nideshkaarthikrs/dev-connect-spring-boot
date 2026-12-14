@@ -4,15 +4,12 @@ import com.devconnect.DevConnect.dto.developer.CreateDeveloperRequestDTO;
 import com.devconnect.DevConnect.dto.developer.DeveloperResponseDTO;
 import com.devconnect.DevConnect.dto.developer.PatchDeveloperRequestDTO;
 import com.devconnect.DevConnect.dto.developer.UpdateDeveloperRequestDTO;
-import com.devconnect.DevConnect.exception.DeveloperNotFoundException;
-import com.devconnect.DevConnect.exception.DuplicateDeveloperException;
 import com.devconnect.DevConnect.model.Developer;
 import com.devconnect.DevConnect.model.Skill;
 import com.devconnect.DevConnect.repository.DeveloperRepository;
 import com.devconnect.DevConnect.repository.SkillRepository;
 import com.devconnect.DevConnect.service.DeveloperService;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -20,7 +17,6 @@ import java.util.List;
 import java.util.Map;
 
 @Service
-@Transactional
 public class DeveloperServiceImpl implements DeveloperService {
 
     // Skill.category is mandatory, and the API only receives skill names
@@ -34,25 +30,18 @@ public class DeveloperServiceImpl implements DeveloperService {
         this.skillRepository = skillRepository;
     }
 
-    @Override
-    @Transactional(readOnly = true)
     public List<DeveloperResponseDTO> getAllDevelopers() {
         return developerRepository.findAll().stream().map(DeveloperResponseDTO::from).toList();
     }
 
-    @Override
-    @Transactional(readOnly = true)
     public DeveloperResponseDTO getDeveloperById(Long developerId) {
-        return DeveloperResponseDTO.from(findDeveloper(developerId));
+        return developerRepository.findById(developerId).map(DeveloperResponseDTO::from).orElse(null);
     }
 
-    @Override
-    @Transactional(readOnly = true)
-    public List<DeveloperResponseDTO> getDevelopersBySkill(String skill) {
+    public List<DeveloperResponseDTO> getDeveloperBySkill(String skill) {
         return developerRepository.getDeveloperBySkill(skill).stream().map(DeveloperResponseDTO::from).toList();
     }
 
-    @Override
     public DeveloperResponseDTO createDeveloper(CreateDeveloperRequestDTO request) {
 
         // Preventing the creation of an already existing developer
@@ -60,7 +49,6 @@ public class DeveloperServiceImpl implements DeveloperService {
             return null;
         }
 
-        // Map the client-supplied fields onto a new entity; server-managed fields are set by JPA
         Developer newDeveloper = new Developer();
         newDeveloper.setName(request.getName());
         newDeveloper.setEmail(request.getEmail());
@@ -74,12 +62,12 @@ public class DeveloperServiceImpl implements DeveloperService {
         return DeveloperResponseDTO.from(developerRepository.save(newDeveloper));
     }
 
-    @Override
     public DeveloperResponseDTO updateDeveloper(Long developerId, UpdateDeveloperRequestDTO request) {
-        Developer developer = findDeveloper(developerId);
-        ensureUnique(developerId, request.getEmail(), request.getPhoneNumber());
+        Developer developer = developerRepository.findById(developerId).orElse(null);
+        if (developer == null || isTakenByAnother(developerId, request.getEmail(), request.getPhoneNumber())) {
+            return null;
+        }
 
-        // Full replace of every client-editable field; ID and createdAt are untouched
         developer.setName(request.getName());
         developer.setEmail(request.getEmail());
         developer.setPhoneNumber(request.getPhoneNumber());
@@ -89,15 +77,16 @@ public class DeveloperServiceImpl implements DeveloperService {
         developer.setGitHubURL(request.getGithubUrl());
         developer.setSkills(resolveSkills(request.getSkills()));
 
-        return DeveloperResponseDTO.from(developerRepository.saveAndFlush(developer));
+        return DeveloperResponseDTO.from(developerRepository.save(developer));
     }
 
-    @Override
     public DeveloperResponseDTO patchDeveloper(Long developerId, PatchDeveloperRequestDTO request) {
-        Developer developer = findDeveloper(developerId);
-        ensureUnique(developerId, request.getEmail(), request.getPhoneNumber());
+        Developer developer = developerRepository.findById(developerId).orElse(null);
+        if (developer == null || isTakenByAnother(developerId, request.getEmail(), request.getPhoneNumber())) {
+            return null;
+        }
 
-        // Only fields that were sent (non-null) are applied; everything else stays as it was
+        // Only fields that were sent (non-null) are applied
         if (request.getName() != null) developer.setName(request.getName());
         if (request.getEmail() != null) developer.setEmail(request.getEmail());
         if (request.getPhoneNumber() != null) developer.setPhoneNumber(request.getPhoneNumber());
@@ -107,32 +96,22 @@ public class DeveloperServiceImpl implements DeveloperService {
         if (request.getGithubUrl() != null) developer.setGitHubURL(request.getGithubUrl());
         if (request.getSkills() != null) developer.setSkills(resolveSkills(request.getSkills()));
 
-        return DeveloperResponseDTO.from(developerRepository.saveAndFlush(developer));
+        return DeveloperResponseDTO.from(developerRepository.save(developer));
     }
 
-    private Developer findDeveloper(Long developerId) {
-        return developerRepository.findById(developerId)
-                .orElseThrow(() -> new DeveloperNotFoundException(developerId));
+    // True if the email or phone number belongs to a different developer
+    private boolean isTakenByAnother(Long developerId, String email, String phoneNumber) {
+        return developerRepository.findByEmail(email)
+                .filter(other -> !other.getDeveloperId().equals(developerId)).isPresent()
+                || developerRepository.findByPhoneNumber(phoneNumber)
+                .filter(other -> !other.getDeveloperId().equals(developerId)).isPresent();
     }
 
-    /** Rejects an email or phone number that already belongs to a different developer. Null values are skipped. */
-    private void ensureUnique(Long developerId, String email, String phoneNumber) {
-        if (email != null && developerRepository.findByEmail(email)
-                .filter(other -> !other.getDeveloperId().equals(developerId)).isPresent()) {
-            throw new DuplicateDeveloperException("Email is already registered to another developer");
-        }
-        if (phoneNumber != null && developerRepository.findByPhoneNumber(phoneNumber)
-                .filter(other -> !other.getDeveloperId().equals(developerId)).isPresent()) {
-            throw new DuplicateDeveloperException("Phone number is already registered to another developer");
-        }
-    }
-
-    /** Turns skill names into Skill entities, reusing existing rows (case-insensitive) and creating missing ones. */
+    // Reuses skills that already exist (case-insensitive) and creates the missing ones
     private List<Skill> resolveSkills(List<String> names) {
         if (names == null) {
             return new ArrayList<>();
         }
-        // Trim, drop blanks, and de-duplicate case-insensitively while keeping the first spelling
         Map<String, String> unique = new LinkedHashMap<>();
         for (String name : names) {
             if (name != null && !name.isBlank()) {
