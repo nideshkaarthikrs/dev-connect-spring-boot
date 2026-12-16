@@ -30,7 +30,7 @@ public class PatchDeveloperRequestDTO {
     )
     private String phoneNumber;
 
-    @Size(max = 2000, message = "The length of bio must not exceed 2000 characters")
+    @Size(max = 255, message = "The length of bio must not exceed 255 characters")
     @Pattern(regexp = ".*\\S.*", message = "Bio must not be blank")
     private String bio;
 

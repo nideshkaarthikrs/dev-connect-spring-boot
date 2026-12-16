@@ -4,6 +4,8 @@ import com.devconnect.DevConnect.dto.developer.CreateDeveloperRequestDTO;
 import com.devconnect.DevConnect.dto.developer.DeveloperResponseDTO;
 import com.devconnect.DevConnect.dto.developer.PatchDeveloperRequestDTO;
 import com.devconnect.DevConnect.dto.developer.UpdateDeveloperRequestDTO;
+import com.devconnect.DevConnect.exception.DuplicateResourceException;
+import com.devconnect.DevConnect.exception.ResourceNotFoundException;
 import com.devconnect.DevConnect.model.Developer;
 import com.devconnect.DevConnect.model.Skill;
 import com.devconnect.DevConnect.repository.DeveloperRepository;
@@ -35,7 +37,7 @@ public class DeveloperServiceImpl implements DeveloperService {
     }
 
     public DeveloperResponseDTO getDeveloperById(Long developerId) {
-        return developerRepository.findById(developerId).map(DeveloperResponseDTO::from).orElse(null);
+        return developerRepository.findById(developerId).map(DeveloperResponseDTO::from).orElseThrow(() -> new ResourceNotFoundException("Developer", "id", developerId));
     }
 
     public List<DeveloperResponseDTO> getDeveloperBySkill(String skill) {
@@ -45,9 +47,7 @@ public class DeveloperServiceImpl implements DeveloperService {
     public DeveloperResponseDTO createDeveloper(CreateDeveloperRequestDTO request) {
 
         // Preventing the creation of an already existing developer
-        if (developerRepository.existsByEmailOrPhoneNumber(request.getEmail(), request.getPhoneNumber())) {
-            return null;
-        }
+        checkNotTakenByAnother(null, request.getEmail(), request.getPhoneNumber());
 
         Developer newDeveloper = new Developer();
         newDeveloper.setName(request.getName());
@@ -63,10 +63,9 @@ public class DeveloperServiceImpl implements DeveloperService {
     }
 
     public DeveloperResponseDTO updateDeveloper(Long developerId, UpdateDeveloperRequestDTO request) {
-        Developer developer = developerRepository.findById(developerId).orElse(null);
-        if (developer == null || isTakenByAnother(developerId, request.getEmail(), request.getPhoneNumber())) {
-            return null;
-        }
+        Developer developer = developerRepository.findById(developerId)
+                .orElseThrow(() -> new ResourceNotFoundException("Developer", "id", developerId));
+        checkNotTakenByAnother(developerId, request.getEmail(), request.getPhoneNumber());
 
         developer.setName(request.getName());
         developer.setEmail(request.getEmail());
@@ -81,10 +80,9 @@ public class DeveloperServiceImpl implements DeveloperService {
     }
 
     public DeveloperResponseDTO patchDeveloper(Long developerId, PatchDeveloperRequestDTO request) {
-        Developer developer = developerRepository.findById(developerId).orElse(null);
-        if (developer == null || isTakenByAnother(developerId, request.getEmail(), request.getPhoneNumber())) {
-            return null;
-        }
+        Developer developer = developerRepository.findById(developerId)
+                .orElseThrow(() -> new ResourceNotFoundException("Developer", "id", developerId));
+        checkNotTakenByAnother(developerId, request.getEmail(), request.getPhoneNumber());
 
         // Only fields that were sent (non-null) are applied
         if (request.getName() != null) developer.setName(request.getName());
@@ -99,12 +97,16 @@ public class DeveloperServiceImpl implements DeveloperService {
         return DeveloperResponseDTO.from(developerRepository.save(developer));
     }
 
-    // True if the email or phone number belongs to a different developer
-    private boolean isTakenByAnother(Long developerId, String email, String phoneNumber) {
-        return developerRepository.findByEmail(email)
-                .filter(other -> !other.getDeveloperId().equals(developerId)).isPresent()
-                || developerRepository.findByPhoneNumber(phoneNumber)
-                .filter(other -> !other.getDeveloperId().equals(developerId)).isPresent();
+    // Throws if the email or phone number belongs to a different developer (developerId is null on create)
+    private void checkNotTakenByAnother(Long developerId, String email, String phoneNumber) {
+        if (developerRepository.findByEmail(email)
+                .filter(other -> !other.getDeveloperId().equals(developerId)).isPresent()) {
+            throw new DuplicateResourceException("Developer", "email", email);
+        }
+        if (developerRepository.findByPhoneNumber(phoneNumber)
+                .filter(other -> !other.getDeveloperId().equals(developerId)).isPresent()) {
+            throw new DuplicateResourceException("Developer", "phoneNumber", phoneNumber);
+        }
     }
 
     // Reuses skills that already exist (case-insensitive) and creates the missing ones

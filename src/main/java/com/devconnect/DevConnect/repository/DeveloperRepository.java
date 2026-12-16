@@ -35,8 +35,6 @@ public interface DeveloperRepository extends JpaRepository<Developer, Long> {
 
         public Optional<Developer> findByPhoneNumber(String phoneNumber);
 
-        public boolean existsByEmailOrPhoneNumber(String email, String phoneNumber);
-
         /**
          * Custom JPQL query for skill-based search.
          * JPQL (Java Persistence Query Language) uses entity class names and field names,

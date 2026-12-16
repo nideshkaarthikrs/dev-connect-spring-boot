@@ -9,7 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Response body returned after a developer is created.
+ * Response body for developer endpoints.
  * Exposes scalar profile fields, skill names and a count of the developer's projects.
  */
 public class DeveloperResponseDTO {
@@ -17,9 +17,10 @@ public class DeveloperResponseDTO {
     private Long id;
     private String name;
     private String email;
+    private String phoneNumber;
     private String bio;
     private Double yearsOfExperience;
-    private String linkedinUrl;
+    private String linkedInUrl;
     private String githubUrl;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
@@ -37,9 +38,10 @@ public class DeveloperResponseDTO {
         response.id = developer.getDeveloperId();
         response.name = developer.getName();
         response.email = developer.getEmail();
+        response.phoneNumber = developer.getPhoneNumber();
         response.bio = developer.getBio();
         response.yearsOfExperience = developer.getYearsOfExperience();
-        response.linkedinUrl = developer.getLinkedInURL();
+        response.linkedInUrl = developer.getLinkedInURL();
         response.githubUrl = developer.getGitHubURL();
         response.createdAt = developer.getCreatedAt();
         response.updatedAt = developer.getUpdatedAt();
@@ -56,9 +58,10 @@ public class DeveloperResponseDTO {
     public Long getId() { return id; }
     public String getName() { return name; }
     public String getEmail() { return email; }
+    public String getPhoneNumber() { return phoneNumber; }
     public String getBio() { return bio; }
     public Double getYearsOfExperience() { return yearsOfExperience; }
-    public String getLinkedinUrl() { return linkedinUrl; }
+    public String getLinkedInUrl() { return linkedInUrl; }
     public String getGithubUrl() { return githubUrl; }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public LocalDateTime getUpdatedAt() { return updatedAt; }

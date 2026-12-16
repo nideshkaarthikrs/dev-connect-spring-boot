@@ -33,7 +33,7 @@ public class CreateDeveloperRequestDTO {
     private String phoneNumber;
 
     @NotBlank(message = "Bio is required and must not be empty")
-    @Size(max = 2000, message = "The length of bio must not exceed 2000 characters")
+    @Size(max = 255, message = "The length of bio must not exceed 255 characters")
     private String bio;
 
     @NotNull(message = "Years of experience is required")
